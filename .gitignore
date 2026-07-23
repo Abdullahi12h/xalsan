@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+dist/
+build/
+.env
+server/.env
+server/uploads/*
+!server/uploads/.gitkeep
+
+# OS Files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply transition-colors duration-300;
+    font-family: 'Poppins', sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+.text-glow {
+  text-shadow: 0 0 30px rgba(49, 176, 87, 0.15), 0 0 60px rgba(49, 176, 87, 0.08);
+}
+
+.text-glow-strong {
+  text-shadow: 0 0 20px rgba(49, 176, 87, 0.25), 0 0 40px rgba(49, 176, 87, 0.15), 0 0 80px rgba(49, 176, 87, 0.08);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 dark:bg-gray-700 rounded-full hover:bg-gray-400 dark:hover:bg-gray-600;
+}
+
+/* Print custom styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print, .no-print * {
+    display: none !important;
+  }
+  /* Remove all page chrome */
+  .min-h-screen {
+    background: white !important;
+    min-height: 0 !important;
+  }
+  /* Full width for print */
+  .max-w-\[1100px\] {
+    max-width: 100% !important;
+  }
+  /* Keep borders visible */
+  table, th, td {
+    border-color: #d1d5db !important;
+  }
+  /* Prevent page breaks inside table rows */
+  tr, table, thead {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  /* Force background colors in print */
+  \.bg-\[\#004D00\] {
+    background-color: #004D00 !important;
+    color: white !important;
+  }
+  .bg-gray-100 {
+    background-color: #f3f4f6 !important;
+  }
+  /* Credentials card print */
+  #print-credentials-view > *:not(#printable-credentials) {
+    display: none !important;
+  }
+  #print-credentials-view #printable-credentials {
+    display: block !important;
+    border: 2px solid #000 !important;
+    background: white !important;
+    padding: 20px !important;
+    margin: 0 !important;
+  }
+  /* Student info card print */
+  #print-view-modal > *:not(#printable-student-info) {
+    display: none !important;
+  }
+  #print-view-modal #printable-student-info {
+    display: block !important;
+    width: 350px !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+    border: 2px solid #000 !important;
+    border-radius: 12px !important;
+    background: white !important;
+    font-family: Arial, sans-serif !important;
+  }
+  #print-view-modal #printable-student-info h3 {
+    text-align: center !important;
+    font-size: 14px !important;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid #000 !important;
+    padding-bottom: 8px !important;
+  }
+  #print-view-modal #printable-student-info .space-y-3 > div {
+    display: flex !important;
+    justify-content: space-between !important;
+    padding: 5px 0 !important;
+    border-bottom: 1px dashed #ccc !important;
+    font-size: 11px !important;
+  }
+  #print-view-modal .no-print {
+    display: none !important;
+  }
+}

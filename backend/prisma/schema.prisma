@@ -1,0 +1,313 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  USER
+}
+
+enum Shift {
+  AFTERNOON
+  EVENING
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum SchoolStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  GRADUATED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum PaymentStatus {
+  PAID
+  PARTIAL
+  UNPAID
+}
+
+enum DebtStatus {
+  PENDING
+  PAID
+}
+
+model SuperAdmin {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model School {
+  id                String       @id @default(uuid())
+  name              String
+  slug              String       @unique
+  code              String       @unique
+  logoUrl           String?
+  phone             String?
+  email             String?
+  address           String?
+  status            SchoolStatus @default(ACTIVE)
+  currency          String       @default("USD")
+  receiptFooterText String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  users              User[]
+  students           Student[]
+  subjects           Subject[]
+  teachers           Teacher[]
+  attendanceSessions AttendanceSession[]
+  payments           Payment[]
+  debts              Debt[]
+  expenses           Expense[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  backups            Backup[]
+  subscriptions      Subscription[]
+  settings           SchoolSettings?
+}
+
+model Subscription {
+  id        String             @id @default(uuid())
+  schoolId  String
+  planName  String             @default("Pro Plan")
+  price     Float              @default(49.99)
+  startDate DateTime           @default(now())
+  endDate   DateTime
+  status    SubscriptionStatus @default(ACTIVE)
+  autoRenew Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id        String   @id @default(uuid())
+  schoolId  String?
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school    School?    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  auditLogs AuditLog[]
+}
+
+model Student {
+  id          String        @id @default(uuid())
+  schoolId    String
+  studentId   String
+  firstName   String
+  lastName    String
+  phone       String?
+  parentPhone String?
+  gender      Gender        @default(MALE)
+  shift       Shift         @default(AFTERNOON)
+  classGrade  String        @default("General")
+  photoUrl    String?
+  status      StudentStatus @default(ACTIVE)
+  monthlyFee  Float         @default(30.0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  school            School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  enrollments       Enrollment[]
+  attendanceRecords AttendanceRecord[]
+  payments          Payment[]
+  debts             Debt[]
+
+  @@unique([schoolId, studentId])
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  schoolId  String
+  name      String
+  code      String?
+  teacherId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacher     Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  enrollments Enrollment[]
+}
+
+model Teacher {
+  id             String   @id @default(uuid())
+  schoolId       String
+  name           String
+  phone          String?
+  email          String?
+  specialization String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  subjects Subject[]
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  studentId String
+  subjectId String
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId])
+}
+
+model AttendanceSession {
+  id          String   @id @default(uuid())
+  schoolId    String
+  date        DateTime @default(now())
+  shift       Shift
+  classGrade  String   @default("General")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  school  School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  records AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id        String           @id @default(uuid())
+  sessionId String
+  studentId String
+  status    AttendanceStatus @default(PRESENT)
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId])
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  schoolId      String
+  studentId     String
+  amountPaid    Float
+  paymentMethod String        @default("CASH")
+  referenceNo   String?
+  paymentMonth  Int
+  paymentYear   Int
+  status        PaymentStatus @default(PAID)
+  notes         String?
+  collectedById String?
+  createdAt     DateTime      @default(now())
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Debt {
+  id        String     @id @default(uuid())
+  schoolId  String
+  studentId String
+  amountDue Float
+  month     Int
+  year      Int
+  status    DebtStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  schoolId    String
+  title       String
+  category    String   @default("General")
+  amount      Float
+  date        DateTime @default(now())
+  description String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  schoolId  String
+  title     String
+  message   String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  schoolId  String?
+  userId    String?
+  action    String
+  entity    String
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Backup {
+  id          String   @id @default(uuid())
+  schoolId    String
+  fileName    String
+  fileSize    Int
+  downloadUrl String
+  createdAt   DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model SchoolSettings {
+  id              String  @id @default(uuid())
+  schoolId        String  @unique
+  themeColor      String  @default("#3b82f6")
+  primaryLanguage String  @default("en")
+  timezone        String  @default("UTC")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
